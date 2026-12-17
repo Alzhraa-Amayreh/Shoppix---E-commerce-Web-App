@@ -9,4 +9,5 @@ urlpatterns = [
     path("", include("orders.urls")),
     path("api/shipping/webhook/", webhook),
     path("manage/products/", include("products.urls")),
+    path("manage/users/", include("accounts.urls")),
 ]
