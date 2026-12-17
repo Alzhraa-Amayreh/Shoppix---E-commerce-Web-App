@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}
+<h1>Sales report</h1><p>Total sales: {{ total }}</p><p>Orders: {{ count }}</p>
+<div class="t"><table><tr><th>Order</th><th>Method</th><th>Status</th><th>Reference</th></tr>
+{% for p in payments %}<tr><td>{{ p.order_id }}</td><td>{{ p.method }}</td><td>{{ p.status }}</td><td>{{ p.transaction_ref }}</td></tr>{% endfor %}</table></div>
+{% endblock %}
