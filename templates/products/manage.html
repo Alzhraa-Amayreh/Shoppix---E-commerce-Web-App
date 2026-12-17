@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block content %}
+<h1>Products</h1><p><a href="{% url 'product_new' %}">Add product</a> | <a href="{% url 'category_new' %}">Add category</a></p>
+<p>Categories: {% for c in categories %}<a href="{% url 'category_edit' c.pk %}">{{ c }}{% if not c.is_active %} (inactive){% endif %}</a> {% endfor %}</p>
+<div class="t"><table><tr><th>Name</th><th>Price</th><th>Stock</th><th>Active</th><th></th></tr>
+{% for p in products %}<tr><td><a href="{% url 'product_edit' p.pk %}">{{ p }}</a></td><td>{{ p.price }}</td><td>{{ p.quantity }}{% if p.is_low %} ⚠ Low{% endif %}</td><td>{{ p.is_active|yesno }}</td><td>
+<form method="post" action="{% url 'product_deactivate' p.pk %}">{% csrf_token %}<button>Deactivate</button></form></td></tr>{% endfor %}</table></div>
+{% endblock %}
