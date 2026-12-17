@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}
+<h1>Users</h1><div class="t"><table>{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.email }}</td><td>{{ u.role }}</td><td>
+<form method="post" action="{% url 'toggle_user' u.pk %}">{% csrf_token %}<button>{% if u.is_active %}Deactivate{% else %}Activate{% endif %}</button></form></td></tr>{% endfor %}</table></div>
+<h2>New account</h2><form method="post">{% csrf_token %}{{ form.as_p }}<button>Create</button></form>
+{% endblock %}
