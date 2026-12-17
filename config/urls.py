@@ -8,4 +8,5 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("orders.urls")),
     path("api/shipping/webhook/", webhook),
+    path("manage/products/", include("products.urls")),
 ]
