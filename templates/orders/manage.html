@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block content %}
+<h1>Orders</h1><div class="t"><table><tr><th>#</th><th>Customer</th><th>Total</th><th>Status</th><th>Action</th></tr>
+{% for o in orders %}<tr><td>{{ o.pk }}</td><td>{{ o.user }}</td><td>{{ o.total }}</td><td>{{ o.status }}</td><td>
+{% if o.next_status %}<form method="post" action="{% url 'update_status' o.pk %}">{% csrf_token %}<button name="status" value="{{ o.next_status }}">Move to {{ o.next_status }}</button></form>{% endif %}
+</td></tr>{% empty %}<tr><td colspan="5">No orders</td></tr>{% endfor %}</table></div>
+{% endblock %}
