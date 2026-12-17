@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shoppix</title>
+  <style>body{font-family:sans-serif;max-width:900px;margin:auto;padding:1rem}.t{overflow-x:auto}td,th{border:1px solid #ccc;padding:.4rem}</style>
+</head>
+<body>
+  {% for m in messages %}<p><strong>{{ m }}</strong></p>{% endfor %}
+  {% block content %}{% endblock %}
+</body>
+</html>
