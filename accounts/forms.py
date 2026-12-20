@@ -1,0 +1,78 @@
+
+from django import forms
+from django.contrib.auth.password_validation import validate_password
+
+from .models import User
+
+
+class RegistrationForm(forms.ModelForm):
+    full_name = forms.CharField(
+        max_length=150,
+        label="Full Name"
+    )
+
+    password = forms.CharField(
+        label="Password",
+        widget=forms.PasswordInput(),
+        validators=[validate_password]
+    )
+
+    confirm_password = forms.CharField(
+        label="Confirm Password",
+        widget=forms.PasswordInput()
+    )
+
+    class Meta:
+        model = User
+        fields = ["email"]
+
+    def clean_full_name(self):
+        full_name = self.cleaned_data["full_name"].strip()
+
+        if not full_name:
+            raise forms.ValidationError(
+                "Please enter your full name."
+            )
+
+        return full_name
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "An account with this email already exists."
+            )
+
+        return email
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        password = cleaned_data.get("password")
+        confirm_password = cleaned_data.get("confirm_password")
+
+        if password and confirm_password and password != confirm_password:
+            self.add_error(
+                "confirm_password",
+                "Passwords do not match."
+            )
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+
+        full_name = self.cleaned_data["full_name"].strip()
+        name_parts = full_name.split(maxsplit=1)
+
+        user.first_name = name_parts[0]
+        user.last_name = name_parts[1] if len(name_parts) > 1 else ""
+        user.username = self.cleaned_data["email"]
+        user.role = User.Role.CUSTOMER
+        user.set_password(self.cleaned_data["password"])
+
+        if commit:
+            user.save()
+
+        return user
