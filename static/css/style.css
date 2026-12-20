@@ -1,0 +1,78 @@
+/* General */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f6fa;
+    color: #252b42;
+    margin: 0;
+    min-height: 100vh;
+}
+
+/* Main content */
+.container {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+/* Registration form */
+.auth-card {
+    max-width: 460px;
+    margin: 50px auto;
+    padding: 35px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.07);
+}
+
+.auth-card h1 {
+    text-align: center;
+    color: #292d55;
+    margin-bottom: 10px;
+}
+
+.auth-card p {
+    text-align: center;
+    color: #777;
+    margin-bottom: 28px;
+}
+
+/* Form fields */
+.auth-card input {
+    width: 100%;
+    padding: 12px;
+    margin-top: 7px;
+    margin-bottom: 5px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.auth-card label {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+/* Buttons */
+.auth-card button {
+    width: 100%;
+    padding: 13px;
+    background: #6254d9;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+.auth-card button:hover {
+    background: #4d40bd;
+}
+
+/* Validation errors */
+.errorlist {
+    color: #d93025;
+    font-size: 13px;
+    padding-left: 20px;
+}
