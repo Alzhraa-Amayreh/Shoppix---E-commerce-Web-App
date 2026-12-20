@@ -1,3 +1,4 @@
+
 # SCRUM-28
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import get_object_or_404, redirect, render
@@ -5,6 +6,8 @@ from django.views.decorators.http import require_POST
 
 from .models import User
 from .permissions import roles
+from .forms import RegistrationForm
+from django.conf import settings
 
 
 class StaffUserForm(UserCreationForm):
@@ -30,3 +33,18 @@ def toggle(request, pk):
         user.is_active = not user.is_active
         user.save(update_fields=["is_active"])
     return redirect("manage_users")
+
+
+# SCRUM-8: Customer Account Registration
+def register(request):
+    if request.method == "POST":
+        form = RegistrationForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+            return redirect(settings.LOGIN_URL)
+
+    else:
+        form = RegistrationForm()
+
+    return render(request, "accounts/register.html", {"form": form})
