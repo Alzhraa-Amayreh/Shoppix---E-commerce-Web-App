@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 from .models import User
 from .permissions import roles
 from .forms import RegistrationForm
+from django.conf import settings
 
 
 class StaffUserForm(UserCreationForm):
@@ -41,7 +42,7 @@ def register(request):
 
         if form.is_valid():
             form.save()
-            return redirect("login")
+            return redirect(settings.LOGIN_URL)
 
     else:
         form = RegistrationForm()
