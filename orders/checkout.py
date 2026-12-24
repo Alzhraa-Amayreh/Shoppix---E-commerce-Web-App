@@ -1,7 +1,8 @@
-"""SCRUM-16: show a read-only order preview before the customer places an order."""
+"""Customer checkout preview and order placement."""
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 from rest_framework.decorators import api_view, permission_classes
@@ -10,6 +11,7 @@ from rest_framework.response import Response
 from accounts.models import User
 from cart.api import IsCustomer
 from cart.services import snapshot
+from .placement import CartChanged, place_order, quote_id
 from .pricing import CheckoutError, calculate_totals
 
 
@@ -32,4 +34,28 @@ def preview(request):
     except CheckoutError as error:
         return Response({"detail": str(error)}, status=400)
     # Match the cart API's two-decimal strings without floating-point conversion.
-    return Response({**cart, **{name: str(amount) for name, amount in totals.items()}})
+    amounts = {name: str(amount) for name, amount in totals.items()}
+    return Response({**cart, **amounts, "quote_id": quote_id(cart, totals)})
+
+
+@api_view(["POST"])
+@permission_classes([IsCustomer])
+def place(request):
+    data = request.data
+    if not isinstance(data, dict):
+        return Response({"detail": "Send an order as a JSON object."}, status=400)
+    try:
+        order, created = place_order(
+            request.user, data.get("shipping_address"), data.get("payment_method"),
+            data.get("quote_id"),
+        )
+    except CartChanged as error:
+        return Response({"detail": str(error)}, status=409)
+    except CheckoutError as error:
+        return Response({"detail": str(error)}, status=400)
+
+    return Response({
+        "id": order.pk, "status": order.status, "total": str(order.total),
+        "payment_method": order.payment.method, "payment_status": order.payment.status,
+        "tracking_url": reverse("tracking", args=[order.pk]),
+    }, status=201 if created else 200)
