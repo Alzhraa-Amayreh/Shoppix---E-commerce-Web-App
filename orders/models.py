@@ -7,6 +7,8 @@ from products.models import Product
 
 class Order(models.Model):
     FLOW = ["Pending", "Processing", "Packaging", "Shipping", "Delivered"]
+    # Only a request decision can enter these states, never routine advancement.
+    TERMINAL = ["Cancelled", "Returned"]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     shipping_address = models.TextField()
@@ -14,7 +16,7 @@ class Order(models.Model):
     tax = models.DecimalField(max_digits=10, decimal_places=2)
     shipping_fee = models.DecimalField(max_digits=10, decimal_places=2)
     total = models.DecimalField(max_digits=10, decimal_places=2)
-    status = models.CharField(max_length=12, choices=[(s, s) for s in FLOW], default="Pending")
+    status = models.CharField(max_length=12, choices=[(s, s) for s in FLOW + TERMINAL], default="Pending")
     created_at = models.DateTimeField(auto_now_add=True)
 
     # The return window starts at delivery, not when the customer placed the order.
@@ -22,6 +24,8 @@ class Order(models.Model):
 
     @property
     def next_status(self):
+        if self.status not in self.FLOW:
+            return None
         i = self.FLOW.index(self.status)
         return self.FLOW[i + 1] if i + 1 < len(self.FLOW) else None
 
@@ -47,6 +51,8 @@ class OrderRequest(models.Model):
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="requests")
     type = models.CharField(max_length=6, choices=Type.choices)
     reason = models.TextField()
+    # True/False for approved returns. Null for every other request.
+    resale_approved = models.BooleanField(null=True, editable=False)
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
 
