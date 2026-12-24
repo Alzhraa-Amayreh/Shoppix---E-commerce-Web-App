@@ -12,7 +12,13 @@
         <p>Payment: {{ order.payment.status }}</p>
         {% url 'payment' order.pk as payment_url %}
         {% if payment_url and order.status == "Pending" and order.payment.status == "Pending" %}
-            <a href="{{ payment_url }}">Continue to payment</a>
+            {% with hold=order.payment_hold_reason %}
+                {% if hold %}
+                    <p role="status">{{ hold }}</p>
+                {% else %}
+                    <a id="continue-payment" href="{{ payment_url }}">Continue to payment</a>
+                {% endif %}
+            {% endwith %}
         {% endif %}
     {% endif %}
     <section id="order-requests" class="auth-card" aria-labelledby="requests-heading"
@@ -42,6 +48,11 @@
     const reason = form.elements.reason;
 
     function display(data) {
+        // The user may have just submitted a cancellation on this page.
+        const pay = document.querySelector("#continue-payment");
+        if (pay) {
+            pay.hidden = data.requests.some(item => item.type === "Cancel" && item.status === "Pending");
+        }
         history.replaceChildren(...data.requests.map(item => {
             const row = document.createElement("li");
             row.textContent = item.type + " · " + item.status + " — " + item.reason;
