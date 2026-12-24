@@ -30,8 +30,11 @@ def checked_quantity(requested, stock, existing=0):
     return requested + existing
 
 
-def snapshot(user):
+def snapshot(user, *, for_update=False):
     lines = user.cart_items.select_related("product__category").order_by("pk")
+    if for_update:
+        # Checkout must price and deduct the same locked products and cart rows.
+        lines = lines.select_for_update().order_by("product_id")
     items = []
     subtotal = Decimal("0.00")
     count = 0
