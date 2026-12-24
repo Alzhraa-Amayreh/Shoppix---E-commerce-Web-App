@@ -1,5 +1,9 @@
+from django.contrib.auth.tokens import default_token_generator
+from django.core import mail
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 
 from . import lockout
 from .models import User
@@ -55,3 +59,33 @@ class LoginTests(TestCase):
                 "password": "Str0ng-pass-99", "confirm_password": "Str0ng-pass-99"}
         self.assertRedirects(self.client.post("/register/", data), "/login/")
         self.assertTrue(self.client.login(username="new@x.com", password="Str0ng-pass-99"))
+
+
+# SCRUM-10: integration tests
+class PasswordResetTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("sara", "sara@x.com", "Old-pass-12345")
+
+    def confirm(self, password):
+        return self.client.post("/api/auth/password-reset/confirm/", {
+            "uid": urlsafe_base64_encode(force_bytes(self.user.pk)),
+            "token": self.token, "password": password})
+
+    def test_email_sent_only_for_existing_account(self):
+        for email in ("sara@x.com", "nobody@x.com"):
+            self.assertEqual(self.client.post("/api/auth/password-reset/", {"email": email}).status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/reset/", mail.outbox[0].body)
+
+    def test_web_request_sends_email(self):
+        response = self.client.post("/password-reset/", {"email": "sara@x.com"})
+        self.assertRedirects(response, "/password-reset/sent/")
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_token_changes_password_once(self):
+        self.token = default_token_generator.make_token(self.user)
+        self.assertEqual(self.confirm("123").status_code, 400)
+        self.assertEqual(self.confirm("New-pass-67890").status_code, 200)
+        self.assertEqual(self.confirm("Another-pass-111").status_code, 400)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("New-pass-67890"))

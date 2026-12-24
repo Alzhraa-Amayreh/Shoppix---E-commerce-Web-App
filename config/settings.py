@@ -135,6 +135,11 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 
+# SCRUM-10: in development, reset emails are printed in the terminal.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = "no-reply@shoppix.local"
+PASSWORD_RESET_TIMEOUT = 60 * 60  # the link expires after one hour
+
 # The API uses the same secure session cookie as the web pages.
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
