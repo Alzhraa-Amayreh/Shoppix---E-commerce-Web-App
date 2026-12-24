@@ -3,10 +3,10 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.views import LogoutView
 from django.urls import include, path
-from django.views.generic import TemplateView
 
 from accounts import api as accounts_api
 from accounts.views import LoginPage, profile, register
+from products import catalog
 from reports.views import sales
 
 from shipping.views import webhook
@@ -15,7 +15,14 @@ urlpatterns = [
     path("admin/", admin.site.urls),
 
     # SCRUM-8 and SCRUM-9: customer account pages
-    path("", TemplateView.as_view(template_name="home.html"), name="home"),
+
+    # SCRUM-12: product catalog (public)
+    path("", catalog.product_list, name="home"),
+    path("products/<int:pk>/", catalog.product_detail, name="product_detail"),
+    path("api/products/", catalog.ProductListAPI.as_view()),
+    path("api/products/<int:pk>/", catalog.ProductDetailAPI.as_view()),
+    path("api/categories/", catalog.CategoryListAPI.as_view()),
+
     path("register/", register, name="register"),
     path("login/", LoginPage.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),
