@@ -105,3 +105,42 @@ class EmailLoginForm(AuthenticationForm):
 
         lockout.reset(key)
         return cleaned
+
+
+# SCRUM-11: customers edit their own details (never their role or status)
+class ProfileForm(forms.ModelForm):
+    current_password = forms.CharField(
+        label="Current password (only needed to change email)",
+        widget=forms.PasswordInput(), required=False)
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "email", "phone"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.old_email = self.instance.email
+        self.fields["first_name"].required = True
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("An account with this email already exists.")
+        return email
+
+    def clean(self):
+        data = super().clean()
+        email = data.get("email")
+        if email and email != self.old_email.lower():
+            if not self.instance.check_password(data.get("current_password", "")):
+                self.add_error("current_password", "Enter your current password to change the email.")
+        return data
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        # Registered customers use their email as username: keep both in step.
+        if user.username.lower() == self.old_email.lower():
+            user.username = user.email
+        if commit:
+            user.save()
+        return user

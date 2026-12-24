@@ -15,6 +15,7 @@
         <a href="{% url 'home' %}">Shoppix</a>
         <span>
             {% if user.is_authenticated %}
+                <a href="{% url 'profile' %}">My profile</a>
                 <!-- SCRUM-9: logout must be a POST request -->
                 <form method="post" action="{% url 'logout' %}">
                     {% csrf_token %}

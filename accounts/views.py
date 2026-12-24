@@ -1,13 +1,14 @@
 
 # SCRUM-28
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .models import User
 from .permissions import roles
-from .forms import EmailLoginForm, RegistrationForm
+from .forms import EmailLoginForm, ProfileForm, RegistrationForm
 from django.contrib import messages
 
 
@@ -57,3 +58,16 @@ def register(request):
         form = RegistrationForm()
 
     return render(request, "accounts/register.html", {"form": form})
+
+
+# SCRUM-11: Customer Profile Management
+@login_required
+def profile(request):
+    # A fresh copy, so invalid input does not change request.user in the page.
+    user = User.objects.get(pk=request.user.pk)
+    form = ProfileForm(request.POST or None, instance=user)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Profile updated.")
+        return redirect("profile")
+    return render(request, "accounts/profile.html", {"form": form})
