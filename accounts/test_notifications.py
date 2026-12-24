@@ -8,6 +8,7 @@ from cart.models import CartItem
 from orders.models import Order
 from orders.services import advance
 from payments.models import Payment
+from products.inventory import change_stock
 from products.models import Category, Product
 from .models import Notification, User
 from .notifications import confirms_order, notify_order
@@ -139,11 +140,57 @@ class InboxTests(TestCase):
         self.notice.refresh_from_db()
         self.assertTrue(self.notice.is_read)
 
-    def test_guest_and_staff_do_not_access_customer_inbox(self):
+    def test_guest_and_manager_cannot_access_an_inbox(self):
         self.assertRedirects(self.client.get("/notifications/"), "/login/?next=/notifications/")
-        for role in (None, "ADMIN", "MANAGER"):
+        for role in (None, "MANAGER"):
             if role:
                 self.client.force_login(User.objects.create_user(role, f"{role}@example.com", role=role))
                 self.assertEqual(self.client.get("/notifications/").status_code, 403)
             self.assertEqual(self.client.get("/api/notifications/").status_code, 403)
             self.assertEqual(self.client.patch(f"/api/notifications/{self.notice.pk}/read/").status_code, 403)
+
+
+class StockAlertInboxTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user("admin", "admin@example.com", role=User.Role.ADMIN)
+        cls.peer = User.objects.create_user("peer", "peer@example.com", role=User.Role.ADMIN)
+        cls.customer = User.objects.create_user("customer", "customer@example.com")
+        cls.update = Notification.objects.create(user=cls.customer, message="Order confirmed")
+        product = Product.objects.create(name="Lamp", category=Category.objects.create(name="Home"),
+                                         price="10.00", quantity=5, low_stock_threshold=5)
+        change_stock(product.pk, -1)
+        cls.alert = cls.admin.notification_set.get()
+
+    def test_admin_can_open_real_stock_alert_from_navigation(self):
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get("/"), 'href="/notifications/">Stock alerts</a>')
+        page = self.client.get("/notifications/")
+        self.assertContains(page, 'href="/manage/products/"')
+        self.assertContains(page, "/api/notifications/")
+        inbox = self.client.get("/api/notifications/", {"user_id": self.customer.pk}).json()
+        self.assertEqual(inbox["count"], 1)
+        self.assertEqual(inbox["results"][0]["message"], "Low stock: Lamp (4)")
+        self.assertEqual(inbox["results"][0]["id"], self.alert.pk)
+        self.assertEqual(self.client.get("/api/cart/").status_code, 403)
+
+    def test_inboxes_stay_private_across_roles_and_admins(self):
+        for user, other_notice in ((self.admin, self.update), (self.customer, self.alert),
+                                   (self.peer, self.alert)):
+            self.client.force_login(user)
+            results = self.client.get("/api/notifications/").json()["results"]
+            self.assertNotIn(other_notice.pk, [row["id"] for row in results])
+            self.assertEqual(self.client.patch(f"/api/notifications/{other_notice.pk}/read/").status_code, 404)
+            other_notice.refresh_from_db()
+            self.assertFalse(other_notice.is_read)
+
+    def test_read_requires_csrf_and_only_marks_current_admin_copy(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        client.get("/notifications/")
+        url = client.get("/api/notifications/").json()["results"][0]["read_url"]
+        self.assertEqual(client.patch(url).status_code, 403)
+        self.assertEqual(client.patch(url, HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value).status_code, 200)
+        self.alert.refresh_from_db()
+        self.assertTrue(self.alert.is_read)
+        self.assertFalse(self.peer.notification_set.get().is_read)
