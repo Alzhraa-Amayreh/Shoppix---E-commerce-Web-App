@@ -1,0 +1,4 @@
+# F401 (unused import) is ignored because Django's starter files import
+# names that are not used until the app is implemented.
+[lint]
+ignore = ["F401"]
