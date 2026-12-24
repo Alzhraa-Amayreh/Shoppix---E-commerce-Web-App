@@ -53,7 +53,7 @@
     form.onchange = () => {
         form.querySelector("#payment-note").textContent = form.elements.payment_method.value === "COD"
             ? "Pay the order total when your delivery arrives."
-            : "Online payment is not available yet. This saves a pending order without charging you.";
+            : "After placing your order, continue to test payment. No real charge will be made.";
     };
 
     function showResult(order) {
@@ -65,7 +65,14 @@
             ? "Your order is pending. Pay $" + order.total + " on delivery."
             : "No payment was taken. Your cart is unchanged and stock is not reserved.";
         result.querySelector("#track-order").href = order.tracking_url;
-        if (cod) document.querySelector("#cart-badge").textContent = "0";
+        if (cod) {
+            document.querySelector("#cart-badge").textContent = "0";
+        } else {
+            const pay = document.createElement("a");
+            pay.href = order.payment_url;
+            pay.textContent = "Continue to payment";
+            result.querySelector("#track-order").before(pay);
+        }
         root.querySelector("#edit-cart").hidden = true;
         form.hidden = true;
         result.hidden = false;

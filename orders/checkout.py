@@ -57,5 +57,6 @@ def place(request):
     return Response({
         "id": order.pk, "status": order.status, "total": str(order.total),
         "payment_method": order.payment.method, "payment_status": order.payment.status,
+        "payment_url": reverse("payment", args=[order.pk]) if order.payment.method != "COD" else None,
         "tracking_url": reverse("tracking", args=[order.pk]),
     }, status=201 if created else 200)
