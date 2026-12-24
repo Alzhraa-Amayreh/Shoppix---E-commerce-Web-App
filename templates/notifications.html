@@ -1,6 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Notifications | Shoppix{% endblock %}
+{% load static %}
+{% block title %}{% if user.role == "ADMIN" %}Stock alerts{% else %}Notifications{% endif %} | Shoppix{% endblock %}
 {% block content %}
+{% if user.role == "ADMIN" %}
+    <link rel="stylesheet" href="{% static 'css/cart.css' %}">
+{% endif %}
 <style>
     #inbox ul { padding: 0; list-style: none; }
     #inbox li {
@@ -14,13 +18,18 @@
 </style>
 <main id="inbox" class="container cart" data-url="{% url 'api_notifications' %}">
     <header>
+        {% if user.role == "ADMIN" %}
+        <h1>Stock alerts</h1>
+        <a href="{% url 'manage_products' %}">Manage products</a>
+        {% else %}
         <h1>Notifications</h1>
         <a href="{% url 'home' %}">Continue shopping</a>
+        {% endif %}
     </header>
     {% csrf_token %}
     <noscript>Enable JavaScript to view notifications.</noscript>
     <p role="status" id="inbox-status">Loading notifications…</p>
-    <ul aria-label="Order updates"></ul>
+    <ul aria-label="{% if user.role == 'ADMIN' %}Inventory updates{% else %}Order updates{% endif %}"></ul>
     <button type="button" id="load-more" hidden>Show more</button>
 </main>
 <script>

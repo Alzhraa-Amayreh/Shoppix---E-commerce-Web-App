@@ -22,6 +22,8 @@
                 {% if user.role == "CUSTOMER" %}
                     <a href="{% url 'notifications' %}">Notifications</a>
                     <a href="{% url 'cart' %}">My cart <span id="cart-badge">{% cart_count user %}</span></a>
+                {% elif user.role == "ADMIN" %}
+                    <a href="{% url 'notifications' %}">Stock alerts</a>
                 {% endif %}
                 {% if user.role == "ADMIN" or user.role == "MANAGER" or user.is_superuser %}
                     <a href="{% url 'manage_orders' %}">Manage orders</a>
