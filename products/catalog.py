@@ -11,8 +11,9 @@ PAGE_SIZE = 12
 
 
 def product_list(request):
-    page = Paginator(services.visible_products(), PAGE_SIZE).get_page(request.GET.get("page"))
-    return render(request, "products/catalog.html", {"page": page})
+    page = Paginator(services.search_products(request.GET), PAGE_SIZE).get_page(request.GET.get("page"))
+    return render(request, "products/catalog.html", {
+        "page": page, "categories": services.visible_categories()})
 
 
 def product_detail(request, pk):
@@ -49,7 +50,7 @@ class ProductListAPI(generics.ListAPIView):
     pagination_class = Pages
 
     def get_queryset(self):
-        return services.visible_products()
+        return services.search_products(self.request.query_params)  # SCRUM-13
 
 
 class ProductDetailAPI(generics.RetrieveAPIView):
