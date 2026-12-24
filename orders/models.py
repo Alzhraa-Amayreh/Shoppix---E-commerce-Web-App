@@ -22,6 +22,27 @@ class Order(models.Model):
     # The return window starts at delivery, not when the customer placed the order.
     delivered_at = models.DateTimeField(null=True, blank=True)
 
+    # Electronic retries belong to the exact cart rows reviewed at checkout.
+    # COD and orders predating the checkout link have no stored quote.
+    checkout_quote = models.CharField(max_length=64, blank=True, default="", editable=False)
+
+    @property
+    def cancellation_pending(self):
+        return self.requests.filter(
+            type=OrderRequest.Type.CANCEL, status=OrderRequest.Status.PENDING,
+        ).exists()
+
+    @property
+    def payment_hold_reason(self):
+        if self.status != "Pending":
+            return "This order is no longer awaiting payment."
+        if self.cancellation_pending:
+            return "Payment is paused while your cancellation request is under review."
+        if not self.checkout_quote:
+            # A legacy order cannot safely claim the customer's current cart.
+            return "We cannot verify this older checkout. Contact the store before paying."
+        return ""
+
     @property
     def next_status(self):
         if self.status not in self.FLOW:

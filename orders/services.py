@@ -4,7 +4,6 @@ from django.utils import timezone
 from accounts.notifications import notify_order
 from shipping.services import request_delivery
 from . import repository
-from .models import OrderRequest
 
 
 @transaction.atomic
@@ -17,7 +16,7 @@ def advance(order_id, new_status):
         raise ValueError("Payment not confirmed")
     if new_status == "Shipping":
         # Request submission and review lock this same order before acting.
-        if order.requests.filter(type=OrderRequest.Type.CANCEL, status=OrderRequest.Status.PENDING).exists():
+        if order.cancellation_pending:
             raise ValueError("Review the cancellation request before shipping.")
         request_delivery(order)
     order.status = new_status

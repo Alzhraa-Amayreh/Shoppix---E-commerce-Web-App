@@ -25,18 +25,12 @@ def quote_id(cart, totals):
     return sha256(data.encode()).hexdigest()
 
 
-def pending_payment(user, address, method, totals, items):
-    # A pending electronic order keeps its cart. A retry must not duplicate it.
-    candidates = Order.objects.filter(
-        user=user, status="Pending", shipping_address=address, **totals,
+def pending_payment(user, address, method, reviewed_quote):
+    # An identical basket rebuilt after removing its items is a new purchase.
+    return Order.objects.filter(
+        user=user, status="Pending", shipping_address=address, checkout_quote=reviewed_quote,
         payment__method=method, payment__status="Pending",
-    ).prefetch_related("items")
-    expected = sorted((i["product_id"], i["quantity"], Decimal(i["unit_price"])) for i in items)
-    for order in candidates:
-        actual = sorted((i.product_id, i.quantity, i.unit_price) for i in order.items.all())
-        if actual == expected:
-            return order
-    return None
+    ).first()
 
 
 @transaction.atomic
@@ -56,11 +50,16 @@ def place_order(user, address, method, reviewed_quote):
 
     items = cart["items"]
     if method != "COD":
-        existing = pending_payment(user, address, method, totals, items)
+        existing = pending_payment(user, address, method, reviewed_quote)
         if existing:
+            if existing.cancellation_pending:
+                raise CartChanged("Cancellation is under review. Check My orders before retrying.")
             return existing, False
 
-    order = Order.objects.create(user=user, shipping_address=address, **totals)
+    order = Order.objects.create(
+        user=user, shipping_address=address, checkout_quote=reviewed_quote if method != "COD" else "",
+        **totals,
+    )
     OrderItem.objects.bulk_create([
         OrderItem(order=order, product_id=item["product_id"], quantity=item["quantity"],
                   unit_price=Decimal(item["unit_price"]))

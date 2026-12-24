@@ -86,6 +86,25 @@ class PlaceOrderTests(TestCase):
     def test_card_waits_for_confirmation(self):
         self.check_electronic_payment("CARD")
 
+    def test_fresh_cart_does_not_reuse_order_awaiting_cancellation(self):
+        first = self.place(payment_method="PAYPAL").json()["id"]
+        cancel = self.client.post(f"/api/orders/{first}/requests/",
+                                  {"type": "Cancel", "reason": "Changed plans"},
+                                  content_type="application/json")
+        self.assertEqual(cancel.status_code, 201)
+        self.assertEqual(self.place(payment_method="PAYPAL").status_code, 409)
+        self.assertEqual(Order.objects.count(), 1)
+        self.line.delete()
+        CartItem.objects.create(user=self.customer, product=self.product, quantity=2)
+        quote = self.client.get("/api/checkout/").json()["quote_id"]
+        new = self.place(payment_method="PAYPAL", quote_id=quote)
+        self.assertEqual(new.status_code, 201)
+        self.assertNotEqual(new.json()["id"], first)
+        retry = self.place(payment_method="PAYPAL", quote_id=quote)
+        self.assertEqual(retry.json()["id"], new.json()["id"])
+        self.assertEqual(Order.objects.count(), 2)
+        self.assertEqual(Product.objects.get().quantity, 5)
+
     def test_rejects_blank_address_invalid_method_or_missing_quote(self):
         for fields in ({"shipping_address": "   "}, {"payment_method": "WIRE"}, {"quote_id": ""}):
             with self.subTest(fields=fields):
