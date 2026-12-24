@@ -1,5 +1,5 @@
 
-{% load static %}
+{% load static cart_tags %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,6 +8,10 @@
     <title>{% block title %}Shoppix{% endblock %}</title>
 
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% if user.is_authenticated and user.role == "CUSTOMER" %}
+        <link rel="stylesheet" href="{% static 'css/cart.css' %}">
+        <script defer src="{% static 'js/cart.js' %}"></script>
+    {% endif %}
 </head>
 <body>
 
@@ -15,6 +19,9 @@
         <a href="{% url 'home' %}">Shoppix</a>
         <span>
             {% if user.is_authenticated %}
+                {% if user.role == "CUSTOMER" %}
+                    <a href="{% url 'cart' %}">My cart <span id="cart-badge">{% cart_count user %}</span></a>
+                {% endif %}
                 <a href="{% url 'profile' %}">My profile</a>
                 <!-- SCRUM-9: logout must be a POST request -->
                 <form method="post" action="{% url 'logout' %}">
