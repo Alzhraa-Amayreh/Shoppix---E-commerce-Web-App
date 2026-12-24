@@ -52,6 +52,8 @@
         document.querySelector("#cart-count").textContent =
             "(" + result.item_count + (result.item_count === 1 ? " item)" : " items)");
         document.querySelector("#cart-total").textContent = "$" + result.subtotal;
+        document.querySelector("#checkout-link").hidden =
+            !result.items.length || result.items.some(item => !item.enough_stock);
         document.querySelector("#cart-summary").hidden = false;
         if (focused) document.getElementById(focused)?.focus({preventScroll: true});
     }
