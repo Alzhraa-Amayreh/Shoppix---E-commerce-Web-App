@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Products | Shoppix{% endblock %}
+{% block content %}
+<!-- SCRUM-12: Browse products -->
+<main class="container">
+    <h1>Products</h1>
+    <div class="product-grid">
+        {% for product in page %}
+            <a class="product-card" href="{% url 'product_detail' product.pk %}">
+                {% if product.image_url %}<img src="{{ product.image_url }}" alt="">{% endif %}
+                <strong>{{ product.name }}</strong>
+                <span>{{ product.category.name }}</span>
+                <span>${{ product.price }}</span>
+                {% if product.quantity == 0 %}<span>Out of stock</span>{% endif %}
+            </a>
+        {% empty %}
+            <p>No products found.</p>
+        {% endfor %}
+    </div>
+    <p>
+        {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+        Page {{ page.number }} of {{ page.paginator.num_pages }}
+        {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+    </p>
+</main>
+{% endblock %}
