@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Checkout | Shoppix{% endblock %}
+{% block content %}
+<main class="container cart" id="checkout" data-url="{% url 'api_checkout' %}">
+    <header>
+        <h1>Checkout</h1>
+        <a href="{% url 'cart' %}">Edit cart</a>
+    </header>
+    <noscript>Enable JavaScript to view your order total.</noscript>
+    <p role="status" id="checkout-status">Loading your order…</p>
+    <section id="checkout-summary" aria-label="Order summary" hidden>
+        <ul id="checkout-items"></ul>
+        <dl>
+            <div><dt>Subtotal</dt><dd id="subtotal"></dd></div>
+            <div><dt>Tax</dt><dd id="tax"></dd></div>
+            <div><dt>Shipping</dt><dd id="shipping_fee"></dd></div>
+            <div><dt>Order total</dt><dd id="total"></dd></div>
+        </dl>
+    </section>
+    <button id="retry" type="button" hidden>Try again</button>
+</main>
+<script defer src="{% static 'js/checkout.js' %}"></script>
+{% endblock %}
