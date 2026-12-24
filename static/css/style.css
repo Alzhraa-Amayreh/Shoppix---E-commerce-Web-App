@@ -91,3 +91,25 @@ body {
 /* SCRUM-13: filters */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
 .filters input, .filters select, .filters button { padding: 8px; border: 1px solid #ddd; border-radius: 8px; }
+
+/* Visual redesign */
+body { font-family: "Segoe UI", system-ui, sans-serif; line-height: 1.5; }
+a { color: #4d40bd; }
+.navbar { position: sticky; top: 0; z-index: 2; box-shadow: 0 2px 12px rgba(41, 45, 85, .25); }
+.navbar > a { font-size: 22px; font-weight: 700; }
+.hero { background: linear-gradient(120deg, #292d55, #6254d9); color: white; border-radius: 20px; padding: 48px 32px; margin-bottom: 24px; }
+.hero h1 { margin: 0 0 8px; font-size: clamp(26px, 5vw, 42px); line-height: 1.15; }
+.hero p { margin: 0; }
+.filters { background: white; padding: 14px; border-radius: 14px; }
+.filters button { background: #6254d9; color: white; border: 0; padding: 9px 20px; cursor: pointer; }
+.product-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px; }
+.product-card { padding: 0 0 14px; overflow: hidden; border: 0; border-radius: 16px; box-shadow: 0 4px 16px rgba(41, 45, 85, .08); transition: transform .2s; }
+.product-card:hover { transform: translateY(-4px); }
+.product-card > :not(img) { padding: 0 16px; }
+.card-image { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.muted { color: #6b6f80; font-size: 14px; }
+.price { color: #4d40bd; font-size: 20px; font-weight: 700; }
+.sold-out { color: #c5221f; font-size: 14px; }
+.detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; background: white; padding: 24px; border-radius: 18px; }
+.product-image { width: 100%; border-radius: 14px; }
+.container table { width: 100%; background: white; border-collapse: collapse; }

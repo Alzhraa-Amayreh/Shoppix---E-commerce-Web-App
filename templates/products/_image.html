@@ -1,0 +1,4 @@
+{% load static %}
+<img class="{{ css }}" alt="{{ product.name }}"
+     src="{% if product.image_url %}{{ product.image_url }}{% else %}{% static 'images/products/' %}{{ product.name|slugify }}.svg{% endif %}"
+     onerror="this.onerror=null;this.src='{% static 'images/products/placeholder.svg' %}'">

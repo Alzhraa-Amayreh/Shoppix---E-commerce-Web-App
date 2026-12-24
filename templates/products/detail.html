@@ -3,12 +3,16 @@
 {% block content %}
 <!-- SCRUM-12: Product details -->
 <main class="container">
-    {% if product.image_url %}<img class="product-image" src="{{ product.image_url }}" alt="{{ product.name }}">{% endif %}
+    <div class="detail">
+    {% include "products/_image.html" with css="product-image" %}
+    <div>
     <h1>{{ product.name }}</h1>
     <p>{{ product.category.name }}</p>
     <p>{{ product.description }}</p>
     <p><strong>${{ product.price }}</strong></p>
     <p>{% if product.quantity %}In stock{% else %}Out of stock{% endif %}</p>
     <p><a href="{% url 'home' %}">Back to products</a></p>
+    </div>
+    </div>
 </main>
 {% endblock %}
