@@ -8,7 +8,10 @@ from django.test import Client, TestCase
 
 from accounts.models import User
 from cart.models import CartItem
+from cart.services import snapshot
 from orders.models import Order, OrderItem
+from orders.placement import quote_id
+from orders.pricing import calculate_totals
 from orders.services import advance
 from products.models import Category, Product
 from .models import Payment
@@ -22,8 +25,10 @@ class PaymentTests(TestCase):
         cls.product = Product.objects.create(name="Lamp", category=Category.objects.create(name="Home"),
                                              price="10.00", quantity=4)
         cls.cart = CartItem.objects.create(product=cls.product, user=cls.buyer, quantity=2)
-        cls.order = Order.objects.create(user=cls.buyer, shipping_address="City", subtotal=20,
-                                         tax=2, shipping_fee=2, total=24)
+        cart = snapshot(cls.buyer)
+        totals = calculate_totals(cart)
+        cls.order = Order.objects.create(user=cls.buyer, shipping_address="City",
+                                         checkout_quote=quote_id(cart, totals), **totals)
         OrderItem.objects.create(order=cls.order, quantity=2, product=cls.product, unit_price=10)
         cls.payment = Payment.objects.create(order=cls.order, method="PAYPAL")
         cls.url = f"/api/orders/{cls.order.pk}/payment/"
@@ -159,4 +164,41 @@ class PaymentTests(TestCase):
         Order.objects.update(status="Cancelled")
         self.assertEqual(self.send("capture", "ORDER123").status_code, 409)
         self.assertEqual(self.http.call_count, 2)
+        self.unchanged()
+        page = self.client.get(f"/orders/{self.order.pk}/payment/")
+        self.assertContains(page, "cancelled")
+        self.assertNotContains(page, "paypal.com/sdk/js")
+
+    def test_cancellation_after_provider_start_pauses_capture_until_rejected(self):
+        self.start()
+        req = self.order.requests.create(type="Cancel", reason="Wrong delivery address")
+        for action in ("start", "capture"):
+            result = self.send(action, "ORDER123")
+            self.assertEqual(result.status_code, 409)
+            self.assertIn("cancellation", result.json()["detail"])
+        self.assertEqual(self.http.call_count, 2)
+        self.unchanged()
+        page = self.client.get(f"/orders/{self.order.pk}/payment/")
+        self.assertContains(page, "Payment is paused")
+        self.assertNotContains(page, "paypal.com/sdk/js")
+        self.assertNotContains(self.client.get(f"/orders/{self.order.pk}/"), "Continue to payment")
+        req.status = "Rejected"
+        req.save(update_fields=["status"])
+        self.gateway(self.receipt())
+        self.assertEqual(self.send("capture", "ORDER123").json()["status"], "Success")
+        self.assertEqual(Product.objects.get().quantity, 2)
+
+    def test_rebuilt_cart_cannot_pay_an_old_order_from_an_open_tab(self):
+        self.start()
+        self.cart.delete()
+        CartItem.objects.create(product=self.product, user=self.buyer, quantity=2)
+        self.assertEqual(self.send("capture", "ORDER123").status_code, 409)
+        self.assertEqual(self.http.call_count, 2)
+        self.unchanged()
+
+    def test_unlinked_legacy_payment_does_not_claim_current_cart(self):
+        Order.objects.update(checkout_quote="")
+        self.assertEqual(self.send("start").status_code, 409)
+        self.assertContains(self.client.get(f"/orders/{self.order.pk}/payment/"), "Contact the store")
+        self.http.assert_not_called()
         self.unchanged()

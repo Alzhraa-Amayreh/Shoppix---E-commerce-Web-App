@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 
 from cart.services import snapshot
 from orders.models import Order
+from orders.placement import quote_id
 from products.inventory import change_stock
 from . import paypal
 from .models import Payment
@@ -25,8 +26,11 @@ def process(user, pk, action, provider_id):
         raise PaymentError("This order is not an electronic payment.")
     if payment.status != "Pending":
         return payment
-    if order.status != "Pending":
-        raise PaymentError("This order cannot be paid.")
+    # Cancellation submission and staff decisions take this same order lock.
+    # Check on both start and capture, even if an old payment tab is still open.
+    hold = order.payment_hold_reason
+    if hold:
+        raise PaymentError(hold)
 
     mode = paypal.mode()
     if mode == "unavailable":
@@ -36,7 +40,9 @@ def process(user, pk, action, provider_id):
     lines = cart["items"]
     expected = list(order.items.order_by("product_id").values_list("product_id", "quantity", "unit_price"))
     current = [(i["product_id"], i["quantity"], Decimal(i["unit_price"])) for i in lines]
-    if not lines or current != expected or not all(i["enough_stock"] for i in lines):
+    totals = {key: getattr(order, key) for key in ("subtotal", "tax", "shipping_fee", "total")}
+    if (not lines or current != expected or order.checkout_quote != quote_id(cart, totals)
+            or not all(i["enough_stock"] for i in lines)):
         raise PaymentError("Your cart, prices or stock changed. Review your cart before paying.")
 
     if action == "start":
