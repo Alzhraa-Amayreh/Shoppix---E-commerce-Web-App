@@ -117,3 +117,34 @@
     font-size: 20px;
     font-weight: bold;
 }
+
+/* SCRUM-17 */
+#place-order, #order-result {
+    margin-top: 16px;
+    padding: 22px;
+    border: 1px solid #e4e6f0;
+    border-radius: 14px;
+    background: white;
+}
+#place-order > label, #place-order legend { font-weight: 600; }
+#place-order textarea {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    margin: 8px 0 16px;
+    padding: 12px;
+    font: inherit;
+    border: 1px solid #c9cede;
+    border-radius: 8px;
+    resize: vertical;
+}
+#place-order fieldset { margin: 0; padding: 0; border: 0; }
+#place-order fieldset label { display: inline-block; margin: 8px 16px 0 0; cursor: pointer; }
+#place-order input { accent-color: #6254d9; }
+#payment-note { color: #606784; font-size: 14px; margin-top: 6px; }
+#order-error { color: #ab302c; }
+#place-order button { width: 100%; color: white; background: #6254d9; border: 0; font-size: 16px; }
+#place-order button:hover { background: #4d40bd; }
+#place-order[aria-busy] { pointer-events: none; }
+#order-result h2 { font-size: 22px; color: #292d55; }
+#order-result a { display: inline-block; margin-right: 16px; }
