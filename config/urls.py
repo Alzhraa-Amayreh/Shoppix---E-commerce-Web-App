@@ -50,6 +50,7 @@ urlpatterns = [
     # SCRUM-9: authentication API
     path("api/auth/login/", accounts_api.LoginAPI.as_view(), name="api_login"),
     path("api/auth/logout/", accounts_api.LogoutAPI.as_view(), name="api_logout"),
+    path("", include("cart.urls")),
     path("", include("orders.urls")),
     path("api/shipping/webhook/", webhook),
     path("manage/products/", include("products.urls")),

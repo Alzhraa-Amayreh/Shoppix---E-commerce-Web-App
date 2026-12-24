@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Shopping cart | Shoppix{% endblock %}
+{% block content %}
+<main class="container cart" id="cart" data-url="{% url 'api_cart' %}" data-items-url="{% url 'api_cart_add' %}">
+    {% csrf_token %}
+    <header>
+        <h1>Shopping cart</h1>
+        <a href="{% url 'home' %}">Continue shopping</a>
+    </header>
+    <noscript>Please enable JavaScript to manage your cart.</noscript>
+    <p id="cart-status" role="status">Loading cart…</p>
+    <section aria-label="Cart items" hidden id="cart-summary">
+        <div id="cart-items"></div>
+        <p id="cart-empty">Your cart is empty. <a href="{% url 'home' %}">Explore products</a></p>
+        <footer>Subtotal <span id="cart-count"></span><strong id="cart-total"></strong></footer>
+    </section>
+</main>
+
+<template id="cart-row">
+    <article>
+        <div class="cart-product">
+            <img width="56" height="56" loading="lazy" referrerpolicy="no-referrer" alt="" hidden
+                 data-fallback="{% static 'images/products/placeholder.svg' %}">
+            <div>
+                <h2></h2>
+                <span class="unit-price"></span>
+                <span class="stock-warning"></span>
+            </div>
+        </div>
+        <div class="cart-actions">
+            <div class="stepper">
+                <button class="less" type="button">−</button>
+                <output></output>
+                <button class="more" type="button">+</button>
+            </div>
+            <button class="reset" type="button" hidden>Set to 1</button>
+            <button class="remove" type="button">Remove</button>
+        </div>
+        <strong class="line-total"></strong>
+    </article>
+</template>
+{% endblock %}
