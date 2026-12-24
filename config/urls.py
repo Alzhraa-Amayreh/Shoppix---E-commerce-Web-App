@@ -4,7 +4,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.views import LogoutView
 from django.urls import include, path
 
-from accounts import api as accounts_api
+from accounts import api as accounts_api, inbox
 from accounts.views import LoginPage, profile, register
 from products import catalog
 from reports.views import sales
@@ -30,6 +30,11 @@ urlpatterns = [
     # SCRUM-11: customer profile
     path("profile/", profile, name="profile"),
     path("api/profile/", accounts_api.ProfileAPI.as_view()),
+
+    # SCRUM-19: customer notifications
+    path("notifications/", inbox.page, name="notifications"),
+    path("api/notifications/", inbox.notifications, name="api_notifications"),
+    path("api/notifications/<int:pk>/read/", inbox.mark_read, name="notification_read"),
 
     # SCRUM-10: password reset pages
     path("password-reset/", auth_views.PasswordResetView.as_view(

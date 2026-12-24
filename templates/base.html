@@ -20,6 +20,7 @@
         <span>
             {% if user.is_authenticated %}
                 {% if user.role == "CUSTOMER" %}
+                    <a href="{% url 'notifications' %}">Notifications</a>
                     <a href="{% url 'cart' %}">My cart <span id="cart-badge">{% cart_count user %}</span></a>
                 {% endif %}
                 <a href="{% url 'profile' %}">My profile</a>
