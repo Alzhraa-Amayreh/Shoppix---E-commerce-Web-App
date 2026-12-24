@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}My orders | Shoppix{% endblock %}
+{% block content %}
+<main class="container cart" id="order-history" data-url="{% url 'api_order_history' %}">
+    <header>
+        <h1>My orders</h1>
+        <a href="{% url 'home' %}">Continue shopping</a>
+    </header>
+    <noscript>Enable JavaScript to view your orders.</noscript>
+    <p role="status">Loading your orders…</p>
+    <div class="product-grid"></div>
+    <button type="button" hidden>Try again</button>
+</main>
+<script>
+(() => {
+    const root = document.querySelector("#order-history");
+    const status = root.querySelector("[role=status]");
+    const retry = root.querySelector("button");
+
+    function orderCard(order) {
+        const link = document.createElement("a");
+        link.href = order.tracking_url;
+        link.className = "product-card";
+        const title = document.createElement("strong");
+        title.textContent = "Order #" + order.id;
+        title.style.paddingTop = "16px";
+        const date = document.createElement("span");
+        date.className = "muted";
+        date.textContent = new Date(order.created_at).toLocaleDateString() + " · " + order.status;
+        const total = document.createElement("span");
+        total.className = "price";
+        total.textContent = "$" + order.total;
+        link.append(title, date, total);
+        return link;
+    }
+
+    async function load() {
+        retry.hidden = true;
+        status.textContent = "Loading your orders…";
+        try {
+            const response = await fetch(root.dataset.url, {cache: "no-store"});
+            if (!response.ok) throw new Error();
+            const orders = await response.json();
+            root.querySelector(".product-grid").replaceChildren(...orders.map(orderCard));
+            status.textContent = orders.length ? "Select an order to track it or manage a request." : "No orders yet.";
+        } catch {
+            status.textContent = "Could not load your orders.";
+            retry.hidden = false;
+        }
+    }
+    retry.onclick = load;
+    load();
+})();
+</script>
+{% endblock %}

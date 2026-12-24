@@ -1,10 +1,101 @@
-{% extends "base.html" %}{% block content %}
-<h1>Order #{{ order.pk }}</h1><p>Status: {{ order.status }}</p>
-{% if order.shipment %}<p>Tracking: {{ order.shipment.tracking_number }} ({{ order.shipment.status }})</p>{% endif %}
-{% if order.payment and order.payment.method != "COD" %}
-    <p>Payment: {{ order.payment.status }}</p>
-    {% if order.status == "Pending" and order.payment.status == "Pending" %}
-        <a href="{% url 'payment' order.pk %}">Continue to payment</a>
+{% extends "base.html" %}
+{% block title %}Order #{{ order.pk }} | Shoppix{% endblock %}
+{% block content %}
+<main class="container cart">
+    <header>
+        <h1>Order #{{ order.pk }}</h1>
+        <a href="{% url 'order_history' %}">My orders</a>
+    </header>
+    <p>Status: {{ order.status }}</p>
+    {% if order.shipment %}<p>Tracking: {{ order.shipment.tracking_number }}</p>{% endif %}
+    {% if order.payment and order.payment.method != "COD" %}
+        <p>Payment: {{ order.payment.status }}</p>
+        {% url 'payment' order.pk as payment_url %}
+        {% if payment_url and order.status == "Pending" and order.payment.status == "Pending" %}
+            <a href="{{ payment_url }}">Continue to payment</a>
+        {% endif %}
     {% endif %}
-{% endif %}
+    <section id="order-requests" class="auth-card" aria-labelledby="requests-heading"
+             data-url="{% url 'api_order_requests' order.pk %}">
+        <h2 id="requests-heading">Cancellations and returns</h2>
+        <noscript>Enable JavaScript to manage your requests.</noscript>
+        <ul hidden style="overflow-wrap: anywhere"></ul>
+        <p role="status">Loading requests…</p>
+        <form method="post" action="{% url 'api_order_requests' order.pk %}" hidden>
+            {% csrf_token %}
+            <label for="reason">Reason</label>
+            <textarea id="reason" name="reason" rows="3" required
+                      style="display:block; width:100%; box-sizing:border-box; font:inherit"></textarea>
+            <button type="submit"></button>
+        </form>
+        <button type="button" hidden>Reload requests</button>
+    </section>
+</main>
+<script>
+(() => {
+    const root = document.querySelector("#order-requests");
+    const form = root.querySelector("form");
+    const button = form.querySelector("button");
+    const retry = root.querySelector("button[type=button]");
+    const status = root.querySelector("[role=status]");
+    const history = root.querySelector("ul");
+    const reason = form.elements.reason;
+
+    function display(data) {
+        history.replaceChildren(...data.requests.map(item => {
+            const row = document.createElement("li");
+            row.textContent = item.type + " · " + item.status + " — " + item.reason;
+            return row;
+        }));
+        history.hidden = !data.requests.length;
+        status.textContent = data.detail;
+        form.hidden = !data.allowed_type;
+        form.dataset.type = data.allowed_type || "";
+        button.textContent = data.allowed_type === "Cancel" ? "Request cancellation" : "Request return";
+    }
+
+    async function refresh(submit = false) {
+        const options = {cache: "no-store"};
+        if (submit) {
+            if (button.disabled) return;
+            if (!reason.value.trim()) {
+                status.textContent = "Enter a reason.";
+                reason.focus();
+                return;
+            }
+            options.method = "POST";
+            options.headers = {"Content-Type": "application/json",
+                               "X-CSRFToken": form.elements.csrfmiddlewaretoken.value};
+            options.body = JSON.stringify({type: form.dataset.type, reason: reason.value.trim()});
+        }
+        retry.hidden = true;
+        button.disabled = reason.readOnly = true;
+        status.textContent = submit ? "Submitting request…" : "Loading requests…";
+        try {
+            const response = await fetch(root.dataset.url, options);
+            const data = await response.json();
+            if (response.ok) {
+                display(data);
+                if (submit) form.reset();
+            } else {
+                status.textContent = data.detail || "Could not load requests.";
+                retry.hidden = false;
+                form.hidden = true;
+            }
+        } catch {
+            status.textContent = "Could not confirm request status. Reload to check.";
+            retry.hidden = false;
+            form.hidden = true;
+        } finally {
+            button.disabled = reason.readOnly = false;
+        }
+    }
+    form.onsubmit = event => {
+        event.preventDefault();
+        refresh(true);
+    };
+    retry.onclick = () => refresh();
+    refresh();
+})();
+</script>
 {% endblock %}
