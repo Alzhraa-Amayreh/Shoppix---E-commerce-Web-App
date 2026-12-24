@@ -1,6 +1,151 @@
-{% extends "base.html" %}{% block content %}
-<h1>Orders</h1><div class="t"><table><tr><th>#</th><th>Customer</th><th>Total</th><th>Status</th><th>Action</th></tr>
-{% for o in orders %}<tr><td>{{ o.pk }}</td><td>{{ o.user }}</td><td>{{ o.total }}</td><td>{{ o.status }}</td><td>
-{% if o.next_status %}<form method="post" action="{% url 'update_status' o.pk %}">{% csrf_token %}<button name="status" value="{{ o.next_status }}">Move to {{ o.next_status }}</button></form>{% endif %}
-</td></tr>{% empty %}<tr><td colspan="5">No orders</td></tr>{% endfor %}</table></div>
+{% extends "base.html" %}
+{% block title %}Manage orders | Shoppix{% endblock %}
+{% block content %}
+<style>
+    #manage-orders .table-wrap { overflow-x: auto; }
+    #manage-orders th, #manage-orders td { padding: 12px; text-align: left; border-bottom: 1px solid #e3e6ef; }
+    #requests article { background: white; border-radius: 12px; padding: 16px; margin: 12px 0; overflow-wrap: anywhere; }
+    #requests h3, #requests p { margin: 4px 0 8px; }
+    #requests .filters { padding: 0; margin: 12px 0 0; }
+    #manage-orders button { cursor: pointer; padding: 10px 14px; border-radius: 8px; }
+    #manage-orders button:disabled { opacity: .5; cursor: default; }
+    #requests .reject { background: #fff1ef; color: #922b2b; }
+</style>
+<main class="container" id="manage-orders">
+    <h1>Orders</h1>
+    <section id="requests" data-url="{% url 'pending_requests' %}">
+        <h2>Cancellation and return requests</h2>
+        <p>Each decision applies to the whole order. Handle refunds separately.</p>
+        {% csrf_token %}
+        <noscript>Enable JavaScript to review requests.</noscript>
+        <p role="status">Loading requests…</p>
+        <button id="refresh" type="button" hidden>Refresh orders</button>
+        <div id="queue"></div>
+    </section>
+    <h2>Order status</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>#</th><th>Customer</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for o in orders %}
+                <tr>
+                    <td>{{ o.pk }}</td><td>{{ o.user }}</td><td>{{ o.total }}</td>
+                    <td id="status-{{ o.pk }}">{{ o.status }}</td>
+                    <td id="action-{{ o.pk }}">
+                        {% if o.next_status %}
+                            <form method="post" action="{% url 'update_status' o.pk %}">
+                                {% csrf_token %}
+                                <button name="status" value="{{ o.next_status }}">Move to {{ o.next_status }}</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}<tr><td colspan="5">No orders</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</main>
+<template id="request-card">
+    <article>
+        <h3></h3>
+        <p class="muted"></p>
+        <p class="items"></p>
+        <p class="reason"></p>
+        <p class="policy"></p>
+        <div class="filters">
+            <label hidden>Resale inspection
+                <select>
+                    <option value="">Choose a result</option>
+                    <option value="yes">All items fit for resale</option>
+                    <option value="no">Do not restock</option>
+                </select>
+            </label>
+            <button type="button" class="approve">Approve</button>
+            <button type="button" class="reject">Reject</button>
+        </div>
+    </article>
+</template>
+<script>
+(() => {
+    const root = document.querySelector("#requests");
+    const feedback = root.querySelector("[role=status]");
+    const refresh = root.querySelector("#refresh");
+    const queue = root.querySelector("#queue");
+    const csrf = root.querySelector("[name=csrfmiddlewaretoken]").value;
+
+    function requestCard(entry) {
+        const card = document.querySelector("#request-card").content.firstElementChild.cloneNode(true);
+        const approve = card.querySelector(".approve");
+        const reject = card.querySelector(".reject");
+        const select = card.querySelector("select");
+        const isReturn = entry.type === "Return";
+        const action = document.getElementById("action-" + entry.order_id);
+        const ship = action?.querySelector("button[value=Shipping]");
+        if (ship && !isReturn) ship.disabled = true;
+        card.querySelector("h3").textContent =
+            (isReturn ? "Return" : "Cancellation") + " · Order #" + entry.order_id;
+        card.querySelector(".muted").textContent = [entry.customer, entry.order_status,
+            new Date(entry.created_at).toLocaleString()].join(" · ");
+        card.querySelector(".items").textContent = entry.items.map(i => i.quantity + " × " + i.name).join(", ");
+        card.querySelector(".reason").textContent = entry.reason;
+        if (!entry.can_approve) {
+            card.querySelector(".policy").textContent = "This order is no longer eligible for approval.";
+        } else if (!entry.stock_deducted) {
+            card.querySelector(".policy").textContent = "Stock was never deducted and will remain unchanged.";
+        }
+        card.querySelector("label").hidden = !isReturn || !entry.can_approve;
+
+        function busy(saving) {
+            approve.disabled = saving || !entry.can_approve || (isReturn && !select.value);
+            reject.disabled = select.disabled = saving;
+        }
+        busy(false);
+        select.onchange = () => busy(false);
+
+        async function decide(status) {
+            const data = {status};
+            if (isReturn && status === "Approved") data.resale_approved = select.value === "yes";
+            busy(true);
+            feedback.textContent = "Saving decision…";
+            try {
+                const response = await fetch(entry.decision_url, {
+                    method: "PATCH", headers: {"X-CSRFToken": csrf, "Content-Type": "application/json"},
+                    body: JSON.stringify(data),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || "Could not save decision.");
+                if (action) {
+                    document.getElementById("status-" + entry.order_id).textContent = result.order_status;
+                    if (result.status === "Approved") action.replaceChildren();
+                    else if (ship) ship.disabled = false;
+                }
+                card.remove();
+                feedback.textContent = "Order #" + entry.order_id + " request " + result.status.toLowerCase() +
+                    (result.stock_restored ? ". Stock restored." : ". Stock unchanged.");
+            } catch (error) {
+                feedback.textContent = error.message + " Refresh to check the latest status.";
+                refresh.hidden = false;
+            }
+        }
+        approve.onclick = () => decide("Approved");
+        reject.onclick = () => decide("Rejected");
+        return card;
+    }
+
+    refresh.onclick = () => window.location.reload();
+    async function load() {
+        try {
+            const response = await fetch(root.dataset.url, {cache: "no-store"});
+            if (!response.ok) throw new Error();
+            const entries = await response.json();
+            queue.replaceChildren(...entries.map(requestCard));
+            feedback.textContent = entries.length ? "" : "No pending requests.";
+        } catch {
+            feedback.textContent = "Could not load requests.";
+            refresh.hidden = false;
+        }
+    }
+    load();
+})();
+</script>
 {% endblock %}
