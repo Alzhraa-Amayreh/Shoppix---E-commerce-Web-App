@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Payment | Shoppix{% endblock %}
+{% block content %}
+<main class="auth-card" id="payment" data-url="{% url 'api_payment' order.pk %}"
+      data-method="{{ order.payment.method }}" data-mode="{{ mode }}">
+    <h1>Order #{{ order.pk }}</h1>
+    <p><strong class="price">${{ order.total }} USD</strong> · {{ order.payment.method }}</p>
+    {% csrf_token %}
+    {% if order.payment.status == "Pending" %}
+        {% if mode == "sandbox" %}
+            <p>PayPal Sandbox · Test payments only</p>
+            <div id="paypal-buttons"></div>
+            <script defer src="https://www.paypal.com/sdk/js?client-id={{ client_id|urlencode }}&amp;currency=USD&amp;intent=capture&amp;components=buttons"></script>
+        {% elif mode == "demo" %}
+            <p>Local simulation · No real funds or card details</p>
+            <button type="button" id="approve">Simulate approval</button>
+            <button type="button" id="decline">Simulate decline</button>
+        {% else %}
+            <p>Online payment is unavailable. Your order is pending and your cart is unchanged.</p>
+        {% endif %}
+        <p role="status" id="payment-status"></p>
+        <script defer src="{% static 'js/payment.js' %}"></script>
+    {% elif order.payment.status == "Success" %}
+        <p>Payment confirmed. Thank you!</p>
+    {% else %}
+        <p>Payment declined. Your cart is unchanged. Return to your cart to try again.</p>
+    {% endif %}
+    <p><a href="{% url 'tracking' order.pk %}">Track order</a> · <a href="{% url 'cart' %}">My cart</a></p>
+</main>
+{% endblock %}

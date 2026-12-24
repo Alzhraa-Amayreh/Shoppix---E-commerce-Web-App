@@ -1,4 +1,10 @@
 {% extends "base.html" %}{% block content %}
 <h1>Order #{{ order.pk }}</h1><p>Status: {{ order.status }}</p>
 {% if order.shipment %}<p>Tracking: {{ order.shipment.tracking_number }} ({{ order.shipment.status }})</p>{% endif %}
+{% if order.payment and order.payment.method != "COD" %}
+    <p>Payment: {{ order.payment.status }}</p>
+    {% if order.status == "Pending" and order.payment.status == "Pending" %}
+        <a href="{% url 'payment' order.pk %}">Continue to payment</a>
+    {% endif %}
+{% endif %}
 {% endblock %}
