@@ -4,6 +4,9 @@
 <!-- SCRUM-11: Customer profile -->
 <div class="auth-card">
     <h1>My profile</h1>
+    {% if user.role == "CUSTOMER" %}
+        <a href="{% url 'order_history' %}">My orders</a>
+    {% endif %}
     <form method="post">
         {% csrf_token %}
         {{ form.as_p }}
