@@ -19,17 +19,35 @@ class BrowseProductsTests(TestCase):
         hidden = Category.objects.create(name="Old", is_active=False)
         self.visible = make("Python Book", books)
         self.inactive = make("Gone", books, is_active=False)
-        make("Secret", hidden)
+        self.hidden_category_product = make("Secret", hidden)
 
     def test_only_active_products_are_listed(self):
         results = self.client.get("/api/products/").json()["results"]
         self.assertEqual([p["name"] for p in results], ["Python Book"])
         self.assertNotIn("quantity", results[0])
 
-    def test_detail_pages(self):
-        self.assertContains(self.client.get(f"/products/{self.visible.pk}/"), "Python Book")
-        self.assertEqual(self.client.get(f"/products/{self.inactive.pk}/").status_code, 404)
-        self.assertEqual(self.client.get(f"/api/products/{self.inactive.pk}/").status_code, 404)
+    def test_visible_details_show_available_quantity(self):
+        page = self.client.get(f"/products/{self.visible.pk}/")
+        self.assertContains(page, "Python Book")
+        self.assertContains(page, "In stock (5 available)")
+        detail = self.client.get(f"/api/products/{self.visible.pk}/").json()
+        self.assertEqual(detail["quantity"], 5)
+        self.assertIs(detail["in_stock"], True)
+
+    def test_sold_out_details_show_zero(self):
+        self.visible.quantity = 0
+        self.visible.save(update_fields=["quantity"])
+        page = self.client.get(f"/products/{self.visible.pk}/")
+        self.assertContains(page, "Out of stock (0 available)")
+        detail = self.client.get(f"/api/products/{self.visible.pk}/").json()
+        self.assertEqual(detail["quantity"], 0)
+        self.assertIs(detail["in_stock"], False)
+
+    def test_hidden_products_have_no_public_details(self):
+        for product in (self.inactive, self.hidden_category_product):
+            with self.subTest(product=product.name):
+                self.assertEqual(self.client.get(f"/products/{product.pk}/").status_code, 404)
+                self.assertEqual(self.client.get(f"/api/products/{product.pk}/").status_code, 404)
 
     def test_categories_and_home_page(self):
         self.assertEqual([c["name"] for c in self.client.get("/api/categories/").json()], ["Books"])

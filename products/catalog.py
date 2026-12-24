@@ -27,11 +27,16 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = services.Product
-        # Exact stock numbers stay private.
+        # Catalog results show availability. Only the detail view includes the count.
         fields = ["id", "name", "description", "price", "image_url", "category", "in_stock"]
 
     def get_in_stock(self, product):
         return product.quantity > 0
+
+
+class ProductDetailSerializer(ProductSerializer):
+    class Meta(ProductSerializer.Meta):
+        fields = ProductSerializer.Meta.fields + ["quantity"]
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -55,7 +60,7 @@ class ProductListAPI(generics.ListAPIView):
 
 class ProductDetailAPI(generics.RetrieveAPIView):
     permission_classes = [AllowAny]
-    serializer_class = ProductSerializer
+    serializer_class = ProductDetailSerializer
 
     def get_queryset(self):
         return services.visible_products()
