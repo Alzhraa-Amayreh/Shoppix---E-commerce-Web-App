@@ -23,6 +23,9 @@
                     <a href="{% url 'notifications' %}">Notifications</a>
                     <a href="{% url 'cart' %}">My cart <span id="cart-badge">{% cart_count user %}</span></a>
                 {% endif %}
+                {% if user.role == "ADMIN" or user.role == "MANAGER" or user.is_superuser %}
+                    <a href="{% url 'manage_orders' %}">Manage orders</a>
+                {% endif %}
                 <a href="{% url 'profile' %}">My profile</a>
                 <!-- SCRUM-9: logout must be a POST request -->
                 <form method="post" action="{% url 'logout' %}">
