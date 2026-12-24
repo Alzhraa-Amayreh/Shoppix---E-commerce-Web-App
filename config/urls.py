@@ -6,7 +6,7 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 
 from accounts import api as accounts_api
-from accounts.views import LoginPage, register
+from accounts.views import LoginPage, profile, register
 from reports.views import sales
 
 from shipping.views import webhook
@@ -19,6 +19,10 @@ urlpatterns = [
     path("register/", register, name="register"),
     path("login/", LoginPage.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),
+
+    # SCRUM-11: customer profile
+    path("profile/", profile, name="profile"),
+    path("api/profile/", accounts_api.ProfileAPI.as_view()),
 
     # SCRUM-10: password reset pages
     path("password-reset/", auth_views.PasswordResetView.as_view(

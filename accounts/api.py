@@ -9,7 +9,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .forms import EmailLoginForm
+from .forms import EmailLoginForm, ProfileForm
 from .models import User
 
 
@@ -70,3 +70,23 @@ class PasswordResetConfirmAPI(APIView):
             return Response({"errors": form.errors}, status=400)
         form.save()
         return Response({"detail": "Password changed."})
+
+
+# SCRUM-11
+class ProfileAPI(APIView):
+    FIELDS = ["first_name", "last_name", "email", "phone"]
+
+    def _data(self, user):
+        return {field: getattr(user, field) for field in self.FIELDS}
+
+    def get(self, request):
+        return Response(self._data(request.user))
+
+    def patch(self, request):
+        user = User.objects.get(pk=request.user.pk)
+        data = self._data(user)
+        data.update({k: v for k, v in request.data.items() if k in self.FIELDS + ["current_password"]})
+        form = ProfileForm(data, instance=user)
+        if not form.is_valid():
+            return Response({"errors": form.errors}, status=400)
+        return Response(self._data(form.save()))

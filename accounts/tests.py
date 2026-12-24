@@ -89,3 +89,38 @@ class PasswordResetTests(TestCase):
         self.assertEqual(self.confirm("Another-pass-111").status_code, 400)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("New-pass-67890"))
+
+
+# SCRUM-11: integration tests
+class ProfileTests(TestCase):
+    def setUp(self):
+        User.objects.create_user("other@x.com", "other@x.com", "Str0ng-pass-99")
+        self.user = User.objects.create_user("sara@x.com", "sara@x.com", "Str0ng-pass-99", first_name="Sara")
+        self.client.force_login(self.user)
+
+    def patch(self, **data):
+        return self.client.patch("/api/profile/", data, content_type="application/json")
+
+    def test_update_details_but_not_role(self):
+        self.assertEqual(self.patch(phone="0599000000", role="ADMIN").status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.phone, self.user.role), ("0599000000", "CUSTOMER"))
+
+    def test_email_change_needs_password(self):
+        self.assertEqual(self.patch(email="new@x.com").status_code, 400)
+        self.assertEqual(self.patch(email="new@x.com", current_password="Str0ng-pass-99").status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.email, self.user.username), ("new@x.com", "new@x.com"))
+
+    def test_duplicate_email_rejected(self):
+        self.assertEqual(self.patch(email="OTHER@x.com").status_code, 400)
+
+    def test_web_page_saves_changes(self):
+        response = self.client.post("/profile/", {"first_name": "Lina", "last_name": "A",
+                                                  "email": "sara@x.com", "phone": ""})
+        self.assertRedirects(response, "/profile/")
+
+    def test_login_required(self):
+        self.client.logout()
+        self.assertEqual(self.client.get("/api/profile/").status_code, 403)
+        self.assertEqual(self.client.get("/profile/").status_code, 302)
