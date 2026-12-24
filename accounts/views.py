@@ -1,13 +1,14 @@
 
 # SCRUM-28
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.views import LoginView
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .models import User
 from .permissions import roles
-from .forms import RegistrationForm
-from django.conf import settings
+from .forms import EmailLoginForm, RegistrationForm
+from django.contrib import messages
 
 
 class StaffUserForm(UserCreationForm):
@@ -35,6 +36,13 @@ def toggle(request, pk):
     return redirect("manage_users")
 
 
+# SCRUM-9: Secure login (logout uses Django's built-in LogoutView)
+class LoginPage(LoginView):
+    template_name = "accounts/login.html"
+    authentication_form = EmailLoginForm
+    redirect_authenticated_user = True
+
+
 # SCRUM-8: Customer Account Registration
 def register(request):
     if request.method == "POST":
@@ -42,7 +50,8 @@ def register(request):
 
         if form.is_valid():
             form.save()
-            return redirect(settings.LOGIN_URL)
+            messages.success(request, "Account created. You can log in now.")
+            return redirect("login")
 
     else:
         form = RegistrationForm()

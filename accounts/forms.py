@@ -1,7 +1,9 @@
 
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.password_validation import validate_password
 
+from . import lockout
 from .models import User
 
 
@@ -76,3 +78,30 @@ class RegistrationForm(forms.ModelForm):
             user.save()
 
         return user
+
+
+# SCRUM-9: log in with email, with protection against password guessing
+class EmailLoginForm(AuthenticationForm):
+    username = forms.CharField(label="Email")
+
+    def clean(self):
+        identifier = self.cleaned_data.get("username", "").strip()
+        ip = self.request.META.get("REMOTE_ADDR", "") if self.request else ""
+        key = lockout.make_key(identifier, ip)
+
+        if lockout.is_locked(key):
+            raise forms.ValidationError("Too many failed attempts. Try again in 15 minutes.")
+
+        # Staff accounts may have a username that differs from their email.
+        user = User.objects.filter(email__iexact=identifier).first()
+        if user:
+            self.cleaned_data["username"] = user.username
+
+        try:
+            cleaned = super().clean()
+        except forms.ValidationError:
+            lockout.record_failure(key)
+            raise
+
+        lockout.reset(key)
+        return cleaned

@@ -11,6 +11,22 @@
 </head>
 <body>
 
+    <nav class="navbar">
+        <a href="{% url 'home' %}">Shoppix</a>
+        <span>
+            {% if user.is_authenticated %}
+                <!-- SCRUM-9: logout must be a POST request -->
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Log out</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Log in</a>
+                <a href="{% url 'register' %}">Create account</a>
+            {% endif %}
+        </span>
+    </nav>
+
     {% for m in messages %}
         <p><strong>{{ m }}</strong></p>
     {% endfor %}
