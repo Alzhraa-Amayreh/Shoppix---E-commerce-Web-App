@@ -29,6 +29,12 @@
         </div>
 
         <div>
+            <label for="{{ form.phone.id_for_label }}">Phone Number</label>
+            {{ form.phone }}
+            {{ form.phone.errors }}
+        </div>
+
+        <div>
             <label for="{{ form.password.id_for_label }}">Password</label>
             {{ form.password }}
             {{ form.password.errors }}
