@@ -7,6 +7,7 @@ from django.urls import include, path
 from accounts import api as accounts_api, inbox
 from accounts.views import LoginPage, profile, register
 from products import catalog
+from reviews.views import product_reviews
 from reports.views import sales
 
 from shipping.views import webhook
@@ -22,6 +23,7 @@ urlpatterns = [
     path("api/products/", catalog.ProductListAPI.as_view()),
     path("api/products/<int:pk>/", catalog.ProductDetailAPI.as_view()),
     path("api/categories/", catalog.CategoryListAPI.as_view()),
+    path("api/products/<int:pk>/reviews/", product_reviews, name="product_reviews"),
 
     path("register/", register, name="register"),
     path("login/", LoginPage.as_view(), name="login"),

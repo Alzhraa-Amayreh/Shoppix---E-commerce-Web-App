@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ product.name }} | Shoppix{% endblock %}
 {% block content %}
 <!-- SCRUM-12: Product details -->
@@ -25,5 +26,38 @@
     <p><a href="{% url 'home' %}">Back to products</a></p>
     </div>
     </div>
+    <!-- SCRUM-21: a sold-out product can still be reviewed. -->
+    <link rel="stylesheet" href="{% static 'css/reviews.css' %}">
+    <section id="reviews" data-url="{% url 'product_reviews' product.pk %}" aria-labelledby="reviews-title">
+        <h2 id="reviews-title">Customer reviews</h2>
+        <p id="reviews-summary"></p>
+        <p id="reviews-status" role="status">Loading reviews…</p>
+        <button type="button" id="reviews-retry" hidden>Try again</button>
+        {% if user.is_authenticated and user.role == "CUSTOMER" and not user.is_staff and not user.is_superuser %}
+        <form id="review-form" method="post" action="{% url 'product_reviews' product.pk %}" hidden>
+            {% csrf_token %}
+            <label>Delivered order <select name="order_id" required></select></label>
+            <label>Rating
+                <select name="rating" required>
+                    <option value="">Choose a rating</option>
+                    <option value="5">5 stars</option>
+                    <option value="4">4 stars</option>
+                    <option value="3">3 stars</option>
+                    <option value="2">2 stars</option>
+                    <option value="1">1 star</option>
+                </select>
+            </label>
+            <label>Review
+                <textarea name="comment" rows="3" maxlength="2000" required
+                          placeholder="Share your experience with this product"></textarea>
+            </label>
+            <button type="submit">Post review</button>
+        </form>
+        {% endif %}
+        <div id="review-list"></div>
+        <button type="button" id="reviews-previous" hidden>Previous</button>
+        <button type="button" id="reviews-next" hidden>Next</button>
+    </section>
+    <script defer src="{% static 'js/reviews.js' %}"></script>
 </main>
 {% endblock %}
