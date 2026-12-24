@@ -1,16 +1,31 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
+from accounts.models import User
 from accounts.permissions import roles
 from . import repository
 from .services import advance
 
 
 @login_required
+@require_GET
+def history(request):
+    if request.user.role != User.Role.CUSTOMER:
+        raise PermissionDenied
+    return render(request, "orders/history.html")
+
+
+@login_required
+@require_GET
 def tracking(request, pk):  # SCRUM-23
+    if request.user.role != User.Role.CUSTOMER:
+        raise PermissionDenied
+    if pk >= 2**63:
+        raise Http404
     order = repository.customer_order(request.user, pk)
     if not order:
         raise Http404

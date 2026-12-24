@@ -1,6 +1,7 @@
 from django.db import transaction
+from django.utils import timezone
 
-from accounts.notifications import notify_order
+from accounts.models import Notification
 from shipping.services import request_delivery
 from . import repository
 
@@ -16,9 +17,13 @@ def advance(order_id, new_status):
     if new_status == "Shipping":
         request_delivery(order)
     order.status = new_status
-    order.save(update_fields=["status"])
+    if new_status == "Delivered":
+        order.delivered_at = timezone.now()
+        order.save(update_fields=["status", "delivered_at"])
+    else:
+        order.save(update_fields=["status"])
     if new_status == "Delivered" and payment and payment.method == "COD":
         payment.status = "Success"
         payment.save(update_fields=["status"])
-    notify_order(order, f"Order #{order.pk} is now {new_status}")
+    Notification.objects.create(user=order.user, message=f"Order #{order.pk} is now {new_status}")
     return order

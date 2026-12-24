@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from products.models import Product
 
@@ -16,6 +17,9 @@ class Order(models.Model):
     status = models.CharField(max_length=12, choices=[(s, s) for s in FLOW], default="Pending")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # The return window starts at delivery, not when the customer placed the order.
+    delivered_at = models.DateTimeField(null=True, blank=True)
+
     @property
     def next_status(self):
         i = self.FLOW.index(self.status)
@@ -27,3 +31,28 @@ class OrderItem(models.Model):
     product = models.ForeignKey(Product, on_delete=models.PROTECT)  # BR-16
     quantity = models.PositiveIntegerField()
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+
+
+class OrderRequest(models.Model):
+    class Type(models.TextChoices):
+        CANCEL = "Cancel", "Cancellation"
+        RETURN = "Return", "Return"
+
+    class Status(models.TextChoices):
+        PENDING = "Pending"
+        APPROVED = "Approved"
+        REJECTED = "Rejected"
+
+    id = models.BigAutoField(primary_key=True, db_column="request_id")
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="requests")
+    type = models.CharField(max_length=6, choices=Type.choices)
+    reason = models.TextField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        db_table = "Order_Requests"
+        constraints = [
+            models.UniqueConstraint(fields=["order"], condition=models.Q(status="Pending"),
+                                    name="one_pending_request_per_order"),
+        ]
