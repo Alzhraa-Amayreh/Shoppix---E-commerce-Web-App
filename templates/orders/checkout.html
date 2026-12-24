@@ -5,7 +5,7 @@
 <main class="container cart" id="checkout" data-url="{% url 'api_checkout' %}">
     <header>
         <h1>Checkout</h1>
-        <a href="{% url 'cart' %}">Edit cart</a>
+        <a id="edit-cart" href="{% url 'cart' %}">Edit cart</a>
     </header>
     <noscript>Enable JavaScript to view your order total.</noscript>
     <p role="status" id="checkout-status">Loading your order…</p>
@@ -17,6 +17,27 @@
             <div><dt>Shipping</dt><dd id="shipping_fee"></dd></div>
             <div><dt>Order total</dt><dd id="total"></dd></div>
         </dl>
+    </section>
+    <form id="place-order" method="post" action="{% url 'api_place_order' %}" hidden>
+        {% csrf_token %}
+        <label for="address">Delivery address</label>
+        <textarea id="address" name="shipping_address" rows="2" required
+                  autocomplete="street-address" placeholder="Building, street and city"></textarea>
+        <fieldset>
+            <legend>Payment method</legend>
+            <label><input type="radio" name="payment_method" value="COD" checked> Cash on delivery</label>
+            <label><input type="radio" name="payment_method" value="PAYPAL"> PayPal</label>
+            <label><input type="radio" name="payment_method" value="CARD"> Card</label>
+        </fieldset>
+        <p id="payment-note">Pay the order total when your delivery arrives.</p>
+        <p role="alert" id="order-error"></p>
+        <button type="submit">Place Order</button>
+    </form>
+    <section id="order-result" tabindex="-1" hidden>
+        <h2></h2>
+        <p></p>
+        <a id="track-order">Track order</a>
+        <a href="{% url 'home' %}">Continue shopping</a>
     </section>
     <button id="retry" type="button" hidden>Try again</button>
 </main>
