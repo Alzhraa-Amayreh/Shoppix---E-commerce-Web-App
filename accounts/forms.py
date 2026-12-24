@@ -1,3 +1,4 @@
+import re
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
@@ -13,6 +14,12 @@ class RegistrationForm(forms.ModelForm):
         label="Full Name"
     )
 
+    # SCRUM-8: only customer registration requires a phone number.
+    phone = forms.CharField(
+        max_length=20,
+        widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel"}),
+    )
+
     password = forms.CharField(
         label="Password",
         widget=forms.PasswordInput(),
@@ -26,7 +33,15 @@ class RegistrationForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ["email"]
+        fields = ["email", "phone"]
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"]
+        # Accept area codes in parentheses and preserve the customer's formatting.
+        number = re.sub(r"\((\d+)\)", r"\1", phone)
+        if not re.fullmatch(r"\+?\d(?:[ -]?\d){6,14}", number):
+            raise forms.ValidationError("Enter a phone number with 7 to 15 digits.")
+        return phone
 
     def clean_full_name(self):
         full_name = self.cleaned_data["full_name"].strip()
