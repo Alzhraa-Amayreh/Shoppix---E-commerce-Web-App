@@ -11,6 +11,17 @@
     <p>{{ product.description }}</p>
     <p><strong>${{ product.price }}</strong></p>
     <p>{% if product.quantity %}In stock{% else %}Out of stock{% endif %}</p>
+    {% if product.quantity and user.role == "CUSTOMER" %}
+        <form id="cart-add" method="post" action="{% url 'api_cart_add' %}">
+            {% csrf_token %}
+            <input type="hidden" name="product_id" value="{{ product.pk }}">
+            <label>Quantity <input type="number" name="quantity" value="1" min="1" required></label>
+            <button type="submit">Add to Cart</button>
+        </form>
+        <p id="cart-status" role="status"></p>
+    {% elif product.quantity and not user.is_authenticated %}
+        <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in to add this product to your cart</a></p>
+    {% endif %}
     <p><a href="{% url 'home' %}">Back to products</a></p>
     </div>
     </div>
