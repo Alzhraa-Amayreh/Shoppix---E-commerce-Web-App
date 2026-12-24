@@ -11,7 +11,7 @@
     <p>{{ product.category.name }}</p>
     <p>{{ product.description }}</p>
     <p><strong>${{ product.price }}</strong></p>
-    <p>{% if product.quantity %}In stock{% else %}Out of stock{% endif %}</p>
+    <p>{% if product.quantity %}In stock{% else %}Out of stock{% endif %} ({{ product.quantity }} available)</p>
     {% if product.quantity and user.role == "CUSTOMER" %}
         <form id="cart-add" method="post" action="{% url 'api_cart_add' %}">
             {% csrf_token %}
