@@ -76,3 +76,9 @@ body {
     font-size: 13px;
     padding-left: 20px;
 }
+
+/* SCRUM-9: navigation bar */
+.navbar { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 12px 24px; background: #292d55; }
+.navbar a { color: white; text-decoration: none; margin-right: 14px; }
+.navbar form { display: inline; }
+.navbar button { background: none; border: 1px solid white; border-radius: 6px; color: white; padding: 5px 12px; cursor: pointer; }
