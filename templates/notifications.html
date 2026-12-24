@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Notifications | Shoppix{% endblock %}
+{% block content %}
+<style>
+    #inbox ul { padding: 0; list-style: none; }
+    #inbox li {
+        display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        align-items: center; background: white; border-radius: 12px;
+        margin: 10px 0; padding: 16px; border-left: 4px solid #6254d9;
+        overflow-wrap: anywhere;
+    }
+    #inbox li.read { border-color: #d4d6e7; color: #606784; }
+    #inbox button { color: #493bb2; }
+</style>
+<main id="inbox" class="container cart" data-url="{% url 'api_notifications' %}">
+    <header>
+        <h1>Notifications</h1>
+        <a href="{% url 'home' %}">Continue shopping</a>
+    </header>
+    {% csrf_token %}
+    <noscript>Enable JavaScript to view notifications.</noscript>
+    <p role="status" id="inbox-status">Loading notifications…</p>
+    <ul aria-label="Order updates"></ul>
+    <button type="button" id="load-more" hidden>Show more</button>
+</main>
+<script>
+(() => {
+    const inbox = document.querySelector("#inbox");
+    const list = inbox.querySelector("ul");
+    const feedback = inbox.querySelector("#inbox-status");
+    const more = inbox.querySelector("#load-more");
+    const csrf = inbox.querySelector("[name=csrfmiddlewaretoken]").value;
+    let next = inbox.dataset.url;
+
+    function row(notice) {
+        const item = document.createElement("li");
+        const message = document.createElement("span");
+        message.textContent = notice.message;
+        const button = document.createElement("button");
+        button.type = "button";
+        item.append(message, button);
+
+        function showRead() {
+            item.classList.add("read");
+            const label = document.createElement("small");
+            label.textContent = "Read";
+            button.replaceWith(label);
+        }
+
+        if (notice.is_read) {
+            showRead();
+        } else {
+            button.textContent = "Mark as read";
+            button.setAttribute("aria-label", "Mark as read — " + notice.message);
+            button.onclick = async () => {
+                button.disabled = true;
+                try {
+                    const response = await fetch(notice.read_url, {
+                        method: "PATCH", headers: {"X-CSRFToken": csrf},
+                    });
+                    if (!response.ok) throw new Error();
+                    showRead();
+                    feedback.textContent = "Notification marked as read.";
+                    message.tabIndex = -1;
+                    message.focus();
+                } catch {
+                    button.disabled = false;
+                    feedback.textContent = "Could not mark this notification as read. Try again.";
+                }
+            };
+        }
+        return item;
+    }
+
+    async function load() {
+        more.disabled = true;
+        feedback.textContent = "Loading notifications…";
+        try {
+            const response = await fetch(next, {cache: "no-store"});
+            if (!response.ok) throw new Error();
+            const page = await response.json();
+            list.append(...page.results.map(row));
+            next = page.next;
+            feedback.textContent = page.count ? "" : "You have no notifications yet.";
+            more.textContent = "Show more";
+            more.hidden = !next;
+        } catch {
+            feedback.textContent = "Could not load notifications.";
+            more.textContent = "Try again";
+            more.hidden = false;
+        } finally {
+            more.disabled = false;
+        }
+    }
+
+    more.onclick = load;
+    load();
+})();
+</script>
+{% endblock %}
