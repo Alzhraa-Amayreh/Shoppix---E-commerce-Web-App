@@ -1,7 +1,7 @@
 from django.urls import path
 
 from payments import views as payments
-from . import checkout, order_requests, views
+from . import checkout, order_requests, request_decisions, views
 
 urlpatterns = [
     path("orders/<int:pk>/payment/", payments.payment_page, name="payment"),
@@ -13,6 +13,8 @@ urlpatterns = [
     path("api/orders/history/", order_requests.history, name="api_order_history"),
     path("api/orders/<int:pk>/requests/", order_requests.requests, name="api_order_requests"),
     path("orders/<int:pk>/", views.tracking, name="tracking"),
+    path("api/manage/order-requests/", request_decisions.pending, name="pending_requests"),
+    path("api/manage/order-requests/<int:pk>/", request_decisions.decide, name="decide_request"),
     path("manage/orders/", views.manage, name="manage_orders"),
     path("manage/orders/<int:pk>/status/", views.update_status, name="update_status"),
 ]
